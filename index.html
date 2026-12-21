@@ -61,7 +61,7 @@ html+='</div><p>✓ Done　× Missed　○ Pending　· Planned　– Off</p>'+(
 let past=week.filter(x=>x<=today()),all=past.flatMap(tasks),month=dates(today()).filter(x=>x.slice(0,7)===day.slice(0,7)).flatMap(tasks),totals=new Map()
 past.forEach(x=>tasks(x).forEach(v=>{let r=totals.get(v.id)||{name:v.t,n:0};if(status(x,v)==='bad')r.n++;totals.set(v.id,r)}))
 html='<section>'+arrows(pretty(week[0])+' – '+pretty(week[6]))+'<h1>Week · '+score(all)+'</h1><p>'+ratio(all)+' tasks · '+ratio(all.filter(v=>v.study))+' study tasks through today</p><div class=bars>'+week.map(x=>{let n=x<=today()?score(tasks(x)):'–';return '<div>'+n+'<i style="height:'+(parseInt(n)||1)+'px"></i>'+pretty(x,{weekday:'short'})+'</div>'}).join('')+'</div></section><section><h2>Most missed this week</h2>'+([...totals.values()].filter(r=>r.n).sort((a,b)=>b.n-a.n).map(r=>'<p>'+esc(r.name)+' · '+r.n+'</p>').join('')||'No missed tasks recorded.')+'</section><section><h2>'+pretty(day,{month:'long',year:'numeric'})+' · '+score(month)+'</h2>'+ratio(month)+' tasks done through today</section>'
-}else html='<section><h2>Plans & backups</h2><p>Your history stays in this browser. Export before switching devices or clearing site data. Restoring a backup replaces the current history.</p><div class="flex wrap"><button class=prime onclick="$(\'file\').click()">Import routine or backup</button><button onclick="backup()">Export backup</button></div></section><section><h2>How streaks work</h2><p>Copy an existing task or repeat it to keep its streak. Planned days without that task are skipped. Unchecked tasks count as missed when you finish the day or when local midnight passes. Correct a past entry by tapping its checkbox.</p><p>Each task counts equally. Study tasks also have a separate total. Weeks start on Monday.</p><p>Offline access works after the hosted page has loaded and cached successfully.</p></section>'
+}else html='<section><h2>Paste checklist · '+pretty(day)+'</h2><p>One task per line. Use Morning, Study hall, Afternoon or Evening on separate lines as headings. Start study tasks with *.</p><textarea id=lines rows=6 aria-label="Paste checklist" placeholder="Paste your tasks here"></textarea><button class=prime onclick="pastePlan()">Add checklist</button></section><section><h2>Plans & backups</h2><p>Your history stays in this browser. Export before switching devices or clearing site data. Restoring a backup replaces the current history.</p><div class="flex wrap"><button class=prime onclick="$(\'file\').click()">Import routine or backup</button><button onclick="backup()">Export backup</button></div></section><section><h2>How streaks work</h2><p>Copy an existing task or repeat it to keep its streak. Planned days without that task are skipped. Unchecked tasks count as missed when you finish the day or when local midnight passes. Correct a past entry by tapping its checkbox.</p><p>Each task counts equally. Study tasks also have a separate total. Weeks start on Monday.</p><p>Offline access works after the hosted page has loaded and cached successfully.</p></section>'
 $('app').innerHTML=html
 }
 function dayCell(x,mini){let a=tasks(x),s=!a.length||x>today()?'':a.every(v=>v.done)?'good':x<today()||db.days[x]?.closed?'bad':'wait';return `<button class="${s} ${day===x?'selected':''}" onclick="go('${x}')">${mini?'<small>'+pretty(x,{weekday:'short'})+'</small>':''}${date(x).getDate()}${mini?'':'<small>'+(x>today()&&a.length?'Plan':score(a))+'</small>'}</button>`}
@@ -77,6 +77,35 @@ let r=db.rules.find(r=>r.id===v.id&&active(r,day)),to=r?.to||db.rules.filter(z=>
 if(r)r.to=day
 if($('repeat').checked)db.rules.push({...v,from:day,to,done:false})
 put(day,v);$('box').close();update()}
+function parseLines(raw){
+ let g=0,a=[]
+ for(let line of raw.split(/\r?\n/)){
+  let t=line.trim()
+  if(!t)continue
+  let i=groups.findIndex(x=>x.toLowerCase()===t.toLowerCase())
+  if(i>=0){g=i;continue}
+  let study=t.startsWith('*')
+  if(study)t=t.slice(1).trim()
+  if(!t||t.length>150||a.length>=100)throw Error()
+  a.push({t,g,study,time:'',done:false,order:a.length})
+ }
+ return a
+}
+function pastePlan(){
+ let a
+ try{a=parseLines($('lines').value)}catch{alert('Use up to 100 tasks, each 150 characters or fewer.');return}
+ if(!a.length){alert('Paste at least one task.');return}
+ let existing=tasks(day),history=dates(add(day,-1)).reverse().slice(0,30).flatMap(tasks),fresh=[]
+ for(let v of a){
+  let matches=t=>t.g===v.g&&t.t.toLowerCase()===v.t.toLowerCase()
+  if(existing.some(matches)||fresh.some(matches))continue
+  let k=history.find(matches)?.id||id()
+  if(!existing.some(t=>t.id===k))fresh.push({...v,id:k})
+ }
+ if(!fresh.length){alert('These tasks are already on this date.');go(day);return}
+ if(!confirm('Add '+fresh.length+' tasks to '+pretty(day)+'? Existing tasks and checkmarks stay in place.'))return
+ fresh.forEach(v=>put(day,v));save();go(day)
+}
 function backup(){let a=document.createElement('a');a.download='Daymark-'+today()+'.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
 const validDate=x=>typeof x==='string'&&/^20\d\d-\d\d-\d\d$/.test(x)&&format(date(x))===x
 function valid(v){return typeof v.id==='string'&&/^[a-z0-9]+$/.test(v.id)&&typeof v.t==='string'&&[0,1,2,3].includes(v.g)&&typeof v.time==='string'&&/^([0-9]{2}:[0-9]{2})?$/.test(v.time)&&typeof v.done==='boolean'&&typeof v.study==='boolean'&&Number.isFinite(v.order)}
