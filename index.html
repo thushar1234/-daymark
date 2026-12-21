@@ -7,7 +7,7 @@ h1,h2,h3,p{margin:0 0 12px}h1{font-size:27px;letter-spacing:-1px}h2{font-size:19
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center;margin:12px 0 20px}.days button{padding:7px 0;font-size:16px}.days small{display:block;font-size:11px;color:inherit}.selected{outline:2px solid var(--accent);outline-offset:-2px}.row{border-top:1px solid var(--line);padding:5px 0}.row label{flex:1;min-width:0;overflow-wrap:anywhere;padding:9px 0;justify-content:start}.row small{display:block}.row button{padding:5px}input[type=checkbox]{accent-color:#07966b;width:21px;height:21px;min-height:0;flex:none;margin:0}label{cursor:pointer;justify-content:start}.pill{font-size:12px;font-weight:650;padding:4px 7px;border-radius:8px;white-space:nowrap}.done{text-decoration:line-through;color:var(--muted)}textarea,form input:not([type=checkbox]),select{width:100%;margin:5px 0 15px}form label{display:flex;flex-wrap:wrap;gap:3px}progress{width:100%;accent-color:#059669;height:14px}.matrix{display:grid;grid-template-columns:minmax(75px,2.8fr) repeat(7,1fr);gap:5px;align-items:center;text-align:center;margin:16px 0}.matrix button{min-width:0;min-height:36px;padding:0;border-radius:8px;border:0}.matrix b{text-align:left;overflow-wrap:anywhere;font-size:13px}.matrix small{font-size:11px}.empty{background:var(--bg);color:var(--muted)}.gold{color:#a8740b}.miss{display:block;text-align:left;width:100%;margin:6px 0;overflow-wrap:anywhere}.bars{display:flex;align-items:flex-end;height:135px;gap:6px}.bars div{flex:1;text-align:center;font-size:12px}.bars i{display:block;background:#10b981;border-radius:6px;margin:4px auto;width:70%}#warn{color:var(--red);text-align:center}
 @media(max-width:740px){.grid{display:block}body{font-size:14px}main,header{padding:14px}main{padding-bottom:100px}nav{position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--card);padding:8px 5px calc(8px + env(safe-area-inset-bottom));justify-content:space-around;gap:0;border-top:1px solid var(--line)}nav button{padding:8px;font-size:13px}section{padding:14px}.hero{padding:17px}.hero h1{font-size:23px}.hero svg{opacity:.23}.ring{width:82px}.ring b{font-size:19px}.matrix{gap:3px}.matrix button{min-height:32px}.matrix b{font-size:11px}.row{gap:5px}.row label{gap:7px}.pill{font-size:11px}input,textarea,select{font-size:16px}.days{gap:4px}}
 </style>
-<header><b><i>✓</i>Daymark</b><button id=theme onclick="db.dark=!db.dark;update()">Dark mode</button></header><nav id=nav></nav><div id=warn></div><main id=app></main>
+<header><b><i>✓</i>Daymark</b><button id=theme onclick="db.dark=!db.dark;update()">Dark mode</button></header><nav id=nav></nav><div style="text-align:center"><button class=flat id=cloudStatus hidden onclick="go(day,4)"></button></div><div id=warn></div><main id=app></main>
 <dialog id=box><form id=form><h2 id=heading></h2><label>Task<input id=name required maxlength=150 placeholder="e.g. Solve 10 questions"></label><label>Time of day<select id=group></select></label><label>Target time (optional)<input id=time type=time></label><label><input type=checkbox id=study> Study task</label><br><label><input type=checkbox id=repeat> Repeat every day from this date</label><p id=hint></p><div class=flex><button type=button class=bad id=del>Delete</button><button type=button onclick="$('box').close()">Cancel</button><button class=prime>Save</button></div></form></dialog>
 <input type=file id=file hidden accept=".json">
 <script>
@@ -16,7 +16,7 @@ const format=d=>d.toLocaleDateString('sv-SE'),today=()=>format(new Date()),date=
 let db={days:{},rules:[],dark:matchMedia('(prefers-color-scheme:dark)').matches},day=today(),tab=0,editing,last=today()
 function warn(){$('warn').textContent='Cannot save in this browser. Export a backup before closing.'}
 try{db=JSON.parse(localStorage.getItem(key))||db}catch{warn()}
-function save(){try{localStorage.setItem(key,JSON.stringify(db))}catch{warn()}}
+function save(){try{localStorage.setItem(key,JSON.stringify(db));scheduleSync()}catch{warn()}}
 function record(x){return db.days[x]??={a:[],skip:[],note:'',closed:false}}
 const active=(r,x)=>r.from<=x&&(!r.to||x<r.to)
 function tasks(x){let d=db.days[x],a=d?.a||[];return [...a,...db.rules.filter(r=>active(r,x)&&!d?.skip.includes(r.id)&&!a.some(v=>v.id===r.id)).map(r=>({...r,done:false}))]}
@@ -61,8 +61,8 @@ html+='</div><p>✓ Done　× Missed　○ Pending　· Planned　– Off</p>'+(
 let past=week.filter(x=>x<=today()),all=past.flatMap(tasks),month=dates(today()).filter(x=>x.slice(0,7)===day.slice(0,7)).flatMap(tasks),totals=new Map()
 past.forEach(x=>tasks(x).forEach(v=>{let r=totals.get(v.id)||{name:v.t,n:0};if(status(x,v)==='bad')r.n++;totals.set(v.id,r)}))
 html='<section>'+arrows(pretty(week[0])+' – '+pretty(week[6]))+'<h1>Week · '+score(all)+'</h1><p>'+ratio(all)+' tasks · '+ratio(all.filter(v=>v.study))+' study tasks through today</p><div class=bars>'+week.map(x=>{let n=x<=today()?score(tasks(x)):'–';return '<div>'+n+'<i style="height:'+(parseInt(n)||1)+'px"></i>'+pretty(x,{weekday:'short'})+'</div>'}).join('')+'</div></section><section><h2>Most missed this week</h2>'+([...totals.values()].filter(r=>r.n).sort((a,b)=>b.n-a.n).map(r=>'<p>'+esc(r.name)+' · '+r.n+'</p>').join('')||'No missed tasks recorded.')+'</section><section><h2>'+pretty(day,{month:'long',year:'numeric'})+' · '+score(month)+'</h2>'+ratio(month)+' tasks done through today</section>'
-}else html='<section><h2>Paste checklist · '+pretty(day)+'</h2><p>One task per line. Use Morning, Study hall, Afternoon or Evening on separate lines as headings. Start study tasks with *.</p><textarea id=lines rows=6 aria-label="Paste checklist" placeholder="Paste your tasks here"></textarea><button class=prime onclick="pastePlan()">Add checklist</button></section><section><h2>Plans & backups</h2><p>Your history stays in this browser. Export before switching devices or clearing site data. Restoring a backup replaces the current history.</p><div class="flex wrap"><button class=prime onclick="$(\'file\').click()">Import routine or backup</button><button onclick="backup()">Export backup</button></div></section><section><h2>How streaks work</h2><p>Copy an existing task or repeat it to keep its streak. Planned days without that task are skipped. Unchecked tasks count as missed when you finish the day or when local midnight passes. Correct a past entry by tapping its checkbox.</p><p>Each task counts equally. Study tasks also have a separate total. Weeks start on Monday.</p><p>Offline access works after the hosted page has loaded and cached successfully.</p></section>'
-$('app').innerHTML=html
+}else html='<section id=syncPanel></section><section><h2>Paste checklist · '+pretty(day)+'</h2><p>One task per line. Use Morning, Study hall, Afternoon or Evening on separate lines as headings. Start study tasks with *.</p><textarea id=lines rows=6 aria-label="Paste checklist" placeholder="Paste your tasks here"></textarea><button class=prime onclick="pastePlan()">Add checklist</button></section><section><h2>Plans & backups</h2><p>Local mode saves history in this browser. With sync on, restoring a backup also changes the cloud plan. Export before switching devices or clearing site data. Restoring a backup replaces the current history.</p><div class="flex wrap"><button class=prime onclick="$(\'file\').click()">Import routine or backup</button><button onclick="backup()">Export backup</button></div></section><section><h2>How streaks work</h2><p>Copy an existing task or repeat it to keep its streak. Planned days without that task are skipped. Unchecked tasks count as missed when you finish the day or when local midnight passes. Correct a past entry by tapping its checkbox.</p><p>Each task counts equally. Study tasks also have a separate total. Weeks start on Monday.</p><p>Offline access works after the hosted page has loaded and cached successfully.</p></section>'
+$('app').innerHTML=html;if(tab===4)controls()
 }
 function dayCell(x,mini){let a=tasks(x),s=!a.length||x>today()?'':a.every(v=>v.done)?'good':x<today()||db.days[x]?.closed?'bad':'wait';return `<button class="${s} ${day===x?'selected':''}" onclick="go('${x}')">${mini?'<small>'+pretty(x,{weekday:'short'})+'</small>':''}${date(x).getDate()}${mini?'':'<small>'+(x>today()&&a.length?'Plan':score(a))+'</small>'}</button>`}
 function toggle(k){let v=tasks(day).find(t=>t.id===k);put(day,{...v,done:!v.done});update()}
@@ -115,10 +115,151 @@ if(!confirm('Add '+b.routine.length+' tasks to '+pretty(day)+'? Your existing ta
 for(let v of b.routine)if(!tasks(day).some(t=>t.id===v.id))put(day,{...v,done:false})
 }else{
 if(!b.days||typeof b.days!=='object'||Array.isArray(b.days)||!Array.isArray(b.rules)||!b.rules.every(v=>valid(v)&&validDate(v.from)&&(!v.to||validDate(v.to)))||!Object.entries(b.days).every(([x,d])=>validDate(x)&&Array.isArray(d.a)&&d.a.every(valid)&&Array.isArray(d.skip)&&typeof d.note==='string'&&typeof d.closed==='boolean'))throw Error()
-if(!confirm('Replace all plans on this device with the backup?'))return
+if(!confirm(link?'Replace your synced plans with this backup?':'Replace all plans on this device with the backup?'))return
 db=b}
 update();go(day)
 }catch{alert('Choose a valid Daymark routine or backup.')}finally{e.target.value=''}}
+// Three-way merge. Absence means deletion only if the item existed at last sync.
+function combine(base,local,remote){
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
+ function field(a,b,c){
+  if(same(b,c)||same(a,c))return b
+  if(same(a,b))return c
+  throw Error('conflict')
+ }
+ function rows(a,b,c,getId){
+  const maps=[a,b,c].map(list=>new Map(list.map(t=>[getId(t),t])))
+  return [...new Set(maps.flatMap(m=>[...m.keys()]))].map(k=>field(...maps.map(m=>m.get(k)))).filter(v=>v!==undefined)
+ }
+ const out={days:{},rules:rows(base.rules,local.rules,remote.rules,v=>v.id+'/'+v.from)}
+ const empty={a:[],skip:[],note:'',closed:false}
+ for(const x of new Set([base,local,remote].flatMap(p=>Object.keys(p.days)))){
+  const [a,b,c]=[base,local,remote].map(p=>p.days[x]||empty)
+  const d={a:rows(a.a,b.a,c.a,v=>v.id),skip:rows(a.skip,b.skip,c.skip,v=>v),note:field(a.note,b.note,c.note),closed:field(a.closed,b.closed,c.closed)}
+  if(d.skip.some(k=>d.a.some(v=>v.id===k)))throw Error('conflict')
+  if(local.days[x]||remote.days[x])out.days[x]=d
+ }
+ return out
+}
+const config=null
+const cloudKey=key+'.sync.'+(config?.projectId||'pending')
+const pack=()=>JSON.stringify({days:db.days,rules:db.rules})
+let sdk,auth,storeRef,user,ref,stopWatch,link,busy=false,timer,blocked=false,ready=false,again=false
+try{link=JSON.parse(localStorage.getItem(cloudKey))}catch{}
+function notice(text){
+ $('cloudStatus').textContent=text
+ $('cloudStatus').hidden=false
+}
+function controls(){
+ const panel=$('syncPanel')
+ if(!panel)return
+ if(!config){panel.innerHTML='<h2>Local mode</h2><p>Google sync is awaiting Firebase setup. Your plans stay on this device.</p>';return}
+ panel.innerHTML='<h2>Google sync</h2><p>'+ (user?esc(user.email):'Connect the same Google account on both devices. Start on the device with your schedule.')+'</p>'+
+ (!ready?'<button onclick="loadCloud()">Load Google sign-in</button>':!user?'<button class=prime onclick="login()">Sign in with Google</button>':
+ '<div class="flex wrap">'+(blocked?'<button onclick="choosePlan()">Resolve changes</button>':link?.uid===user.uid?'<button onclick="scheduleSync(0)">Sync now</button>':'<button onclick="connectPlan()">Connect this planner</button>')+'<button onclick="logout()">Sign out</button></div>')+
+ '<small>Sync includes tasks, history and reflections. Your theme stays on this device. Signing out leaves the local copy here.</small>'
+}
+function issue(e){
+ let code=e.code||e.message
+ if(code==='conflict'){blocked=true;notice('Two versions need your review. Open Settings to resolve.')}
+ else if(code==='large')notice('Plan too large to sync. Export a backup in Settings.')
+ else if(code==='permission-denied')notice('Sync denied. Check your Google account and Firestore rules.')
+ else if(code==='auth/popup-closed-by-user')notice('Sign-in cancelled. Local mode.')
+ else if(code==='auth/popup-blocked')notice('Allow pop-ups for Daymark and sign in again.')
+ else notice('Sync paused. Check your connection and retry in Settings. '+String(code).slice(0,70))
+ controls()
+}
+async function loadCloud(){
+ try{
+ notice('Connecting to Google…')
+ const modules=await Promise.all(['app','auth','firestore'].map(n=>import('https://www.gstatic.com/firebasejs/13.5.1/firebase-'+n+'.js')))
+ sdk=Object.assign({},...modules)
+ const app=sdk.getApps().length?sdk.getApp():sdk.initializeApp(config)
+ auth=sdk.getAuth(app);storeRef=sdk.getFirestore(app)
+ sdk.onAuthStateChanged(auth,u=>{
+   stopWatch?.();clearTimeout(timer);user=u;ref=null;blocked=false;ready=true
+   if(u){
+    ref=sdk.doc(storeRef,'daymark',u.uid)
+    if(link?.uid===u.uid)watch()
+    else notice('Signed in. Open Settings to connect your planner.')
+   }else notice('Local mode · Sign in from Settings')
+   controls()
+ },issue)
+ }catch(e){issue(e)}
+}
+async function login(){
+ try{await sdk.signInWithPopup(auth,new sdk.GoogleAuthProvider())}catch(e){issue(e)}
+}
+async function logout(){
+ if(busy||!confirm('Disconnect sync and keep the current schedule on this device?'))return
+ stopWatch?.();clearTimeout(timer);ref=null;link=null;localStorage.removeItem(cloudKey)
+ await sdk.signOut(auth)
+}
+function watch(){
+ stopWatch?.()
+ stopWatch=sdk.onSnapshot(ref,s=>{if(!s.metadata.hasPendingWrites&&!s.metadata.fromCache)scheduleSync(50)},issue)
+ scheduleSync(0)
+}
+function scheduleSync(ms=550){
+ if(!ref||link?.uid!==user?.uid||blocked)return
+ clearTimeout(timer);timer=setTimeout(()=>exchange(),ms)
+ if(pack()!==link.base)notice('Saving changes…')
+}
+const blank=JSON.stringify({days:{},rules:[]})
+async function connectPlan(){
+ if(busy||!ref)return
+ if(!confirm('Sync local tasks and reflections with '+user.email+'? Both schedules will be combined. A local safety copy will be kept.'))return
+ try{
+ localStorage.setItem(cloudKey+'.before',JSON.stringify(db))
+ link={uid:user.uid,base:blank}
+ localStorage.setItem(cloudKey,JSON.stringify(link));watch()
+ }catch(e){link=null;warn()}
+}
+function choosePlan(){
+ if(busy)return
+ const choice=prompt('Changes overlap. Type CLOUD to use the entire cloud plan, or DEVICE to replace the cloud plan with this device’s entire plan. Cancel to keep both versions separate.')
+ if(!['CLOUD','DEVICE'].includes(choice))return
+ exchange(choice)
+}
+function occupied(){return $('box').open||document.activeElement?.tagName==='TEXTAREA'}
+async function exchange(choice){
+ if(!ref||!user||link?.uid!==user.uid||blocked&&!choice)return
+ if(busy){again=true;return}
+ if(occupied()&&!choice){scheduleSync(1500);return}
+ busy=true;again=false
+ const docRef=ref,local=pack(),base=link.base
+ try{
+ const merged=await sdk.runTransaction(storeRef,async tx=>{
+  const snap=await tx.get(docRef)
+  const remote=snap.exists()?snap.data().plan:blank
+  if(!snap.exists()&&base!==blank&&!choice)throw Error('conflict')
+  if(docRef!==ref)throw Error('Disconnected')
+  if(choice)localStorage.setItem(cloudKey+'.conflict',JSON.stringify({local,remote}))
+  if(!validPlan(JSON.parse(remote)))throw Error('Invalid cloud plan')
+  const next=choice==='DEVICE'?local:choice==='CLOUD'?remote:JSON.stringify(combine(...[base,local,remote].map(s=>JSON.parse(s))))
+  if(new TextEncoder().encode(next).length>900000)throw Error('large')
+  if(next!==remote)tx.set(docRef,{plan:next})
+  return next
+ })
+ if(docRef!==ref)return
+ if(pack()!==local||occupied()){again=true;return}
+ if(merged!==local){
+  const next={...JSON.parse(merged),dark:db.dark}
+  localStorage.setItem(key,JSON.stringify(next));db=next;draw()
+ }
+ link={uid:user.uid,base:merged};localStorage.setItem(cloudKey,JSON.stringify(link))
+ blocked=false;notice('Synced · '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}));controls()
+ }catch(e){if(docRef===ref)issue(e)}
+ finally{busy=false;if(again)scheduleSync(250)}
+}
+window.addEventListener('online',()=>sdk?scheduleSync(0):link&&loadCloud())
+window.addEventListener('offline',()=>{if(link)notice('Offline · Changes saved on this device')})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleSync(0)})
+function validPlan(b){
+ return b&&b.days&&typeof b.days==='object'&&!Array.isArray(b.days)&&Array.isArray(b.rules)&&b.rules.every(v=>valid(v)&&validDate(v.from)&&(!v.to||validDate(v.to)))&&Object.entries(b.days).every(([x,d])=>validDate(x)&&Array.isArray(d.a)&&d.a.every(valid)&&Array.isArray(d.skip)&&d.skip.every(k=>typeof k==='string')&&typeof d.note==='string'&&typeof d.closed==='boolean')
+}
+if(config&&link)loadCloud()
+
 setInterval(()=>{if(today()!==last&&!$('box').open&&document.activeElement.tagName!=='TEXTAREA'){if(day===last)day=today();last=today();draw()}},15000)
 draw()
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{$('warn').textContent='Offline mode unavailable.'})
