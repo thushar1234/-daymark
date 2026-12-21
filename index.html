@@ -1,0 +1,96 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Daymark • Daily planner</title>
+<style>
+*{box-sizing:border-box}body{--bg:#f5f8fb;--card:white;--ink:#16293e;--muted:#596b81;--line:#e0e8ef;--green:#067657;--mint:#d6f8eb;--red:#b53748;--pink:#ffe3e4;--accent:#5255c9;--soft:#ededff;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui;margin:0}
+body.dark{color-scheme:dark;--bg:#0f172a;--card:#1e293b;--ink:#f1f5f9;--muted:#b5c5da;--line:#34435b;--mint:#123e38;--green:#55e6b5;--red:#ffa0ae;--pink:#552839;--accent:#b4b6ff;--soft:#34355b}
+header,main,nav{max-width:1050px;margin:auto;padding:20px}.flex,header,nav,label,.row{display:flex;align-items:center;justify-content:space-between;gap:9px}.wrap{flex-wrap:wrap}header{padding-bottom:0}header b{font-size:24px;letter-spacing:-1px}header i{display:inline-block;background:#067657;color:white;border-radius:12px;padding:0 8px;margin-right:6px}button,input,textarea,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:42px;padding:9px 12px}button{font-size:14px;font-weight:600;cursor:pointer}button:hover{border-color:var(--green)}nav{justify-content:start;padding-bottom:0}nav button,.flat{background:none;border-color:transparent}nav .active,.good{color:var(--green);background:var(--mint)}.bad{color:var(--red);background:var(--pink)}.wait{color:#925302;background:#fff2cd}.prime{background:#067657;color:white;border:none}.purple{background:var(--soft);color:var(--accent)}
+h1,h2,h3,p{margin:0 0 12px}h1{font-size:27px;letter-spacing:-1px}h2{font-size:19px;letter-spacing:-.5px}h3{font-size:16px}p,small{color:var(--muted)}small{font-size:12px}section,dialog{padding:20px;background:var(--card);border:1px solid var(--line);border-radius:20px;margin-bottom:16px;box-shadow:0 5px 15px #12293f04}dialog{color:inherit;width:min(420px,95%);margin:auto}dialog::backdrop{background:#09162988}main{padding-bottom:100px}.grid{display:grid;grid-template-columns:1.7fr 1fr;gap:18px}.hero{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(115deg,#07463e,#087660);color:white;padding:26px;border:0}.hero small,.hero p{color:#cff8e9}.hero svg{position:absolute;right:0;bottom:0;height:100%;z-index:-1;opacity:.55}.hero h1{font-size:32px;margin:5px 0}.hero p{margin:0}.ring{border-radius:50%;background:conic-gradient(#77f6c9 var(--pct),#ffffff33 0);width:110px;aspect-ratio:1;display:grid;place-items:center;flex:none}.ring b{width:84%;aspect-ratio:1;background:#085847;display:grid;place-items:center;border-radius:50%;font-size:25px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center;margin:12px 0 20px}.days button{padding:7px 0;font-size:16px}.days small{display:block;font-size:11px;color:inherit}.selected{outline:2px solid var(--accent);outline-offset:-2px}.row{border-top:1px solid var(--line);padding:5px 0}.row label{flex:1;min-width:0;overflow-wrap:anywhere;padding:9px 0;justify-content:start}.row small{display:block}.row button{padding:5px}input[type=checkbox]{accent-color:#07966b;width:21px;height:21px;min-height:0;flex:none;margin:0}label{cursor:pointer;justify-content:start}.pill{font-size:12px;font-weight:650;padding:4px 7px;border-radius:8px;white-space:nowrap}.done{text-decoration:line-through;color:var(--muted)}textarea,form input:not([type=checkbox]),select{width:100%;margin:5px 0 15px}form label{display:flex;flex-wrap:wrap;gap:3px}progress{width:100%;accent-color:#059669;height:14px}.matrix{display:grid;grid-template-columns:minmax(75px,2.8fr) repeat(7,1fr);gap:5px;align-items:center;text-align:center;margin:16px 0}.matrix button{min-width:0;min-height:36px;padding:0;border-radius:8px;border:0}.matrix b{text-align:left;overflow-wrap:anywhere;font-size:13px}.matrix small{font-size:11px}.empty{background:var(--bg);color:var(--muted)}.gold{color:#a8740b}.miss{display:block;text-align:left;width:100%;margin:6px 0;overflow-wrap:anywhere}.bars{display:flex;align-items:flex-end;height:135px;gap:6px}.bars div{flex:1;text-align:center;font-size:12px}.bars i{display:block;background:#10b981;border-radius:6px;margin:4px auto;width:70%}#warn{color:var(--red);text-align:center}
+@media(max-width:740px){.grid{display:block}body{font-size:14px}main,header{padding:14px}main{padding-bottom:100px}nav{position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--card);padding:8px 5px calc(8px + env(safe-area-inset-bottom));justify-content:space-around;gap:0;border-top:1px solid var(--line)}nav button{padding:8px;font-size:13px}section{padding:14px}.hero{padding:17px}.hero h1{font-size:23px}.hero svg{opacity:.23}.ring{width:82px}.ring b{font-size:19px}.matrix{gap:3px}.matrix button{min-height:32px}.matrix b{font-size:11px}.row{gap:5px}.row label{gap:7px}.pill{font-size:11px}input,textarea,select{font-size:16px}.days{gap:4px}}
+</style>
+<header><b><i>✓</i>Daymark</b><button id=theme onclick="db.dark=!db.dark;update()">Dark mode</button></header><nav id=nav></nav><div id=warn></div><main id=app></main>
+<dialog id=box><form id=form><h2 id=heading></h2><label>Task<input id=name required maxlength=150 placeholder="e.g. Solve 10 questions"></label><label>Time of day<select id=group></select></label><label>Target time (optional)<input id=time type=time></label><label><input type=checkbox id=study> Study task</label><br><label><input type=checkbox id=repeat> Repeat every day from this date</label><p id=hint></p><div class=flex><button type=button class=bad id=del>Delete</button><button type=button onclick="$('box').close()">Cancel</button><button class=prime>Save</button></div></form></dialog>
+<input type=file id=file hidden accept=".json">
+<script>
+const $=id=>document.getElementById(id),groups=['Morning','Study hall','Afternoon','Evening'],tabs=['Today','Calendar','Weekly','Insights','Settings'],key='daymark.v2'
+const format=d=>d.toLocaleDateString('sv-SE'),today=()=>format(new Date()),date=x=>new Date(x+'T12:00:00'),add=(x,n)=>{let d=date(x);d.setDate(d.getDate()+n);return format(d)},range=(x,n)=>Array.from({length:n},(_,i)=>add(x,i)),monday=x=>add(x,-((date(x).getDay()+6)%7)),pretty=(x,opts={day:'numeric',month:'short'})=>date(x).toLocaleDateString('en-GB',opts),id=()=>Math.random().toString(36).slice(2),esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+let db={days:{},rules:[],dark:matchMedia('(prefers-color-scheme:dark)').matches},day=today(),tab=0,editing,last=today()
+function warn(){$('warn').textContent='Cannot save in this browser. Export a backup before closing.'}
+try{db=JSON.parse(localStorage.getItem(key))||db}catch{warn()}
+function save(){try{localStorage.setItem(key,JSON.stringify(db))}catch{warn()}}
+function record(x){return db.days[x]??={a:[],skip:[],note:'',closed:false}}
+const active=(r,x)=>r.from<=x&&(!r.to||x<r.to)
+function tasks(x){let d=db.days[x],a=d?.a||[];return [...a,...db.rules.filter(r=>active(r,x)&&!d?.skip.includes(r.id)&&!a.some(v=>v.id===r.id)).map(r=>({...r,done:false}))]}
+function put(x,v){let d=record(x);d.a=d.a.filter(t=>t.id!==v.id);d.a.push(v)}
+const status=(x,v)=>!v?'empty':v.done?'good':x<today()||db.days[x]?.closed?'bad':x>today()?'future':'wait',count=a=>a.filter(t=>t.done).length,score=a=>a.length?Math.round(100*count(a)/a.length)+'%':'–',ratio=a=>count(a)+' / '+a.length
+function dates(end){let start=[...Object.keys(db.days),...db.rules.map(r=>r.from)].sort()[0];if(!start||start>end)return [];return range(start,Math.round((date(end)-date(start))/86400000)+1).filter(x=>tasks(x).length)}
+function streak(v,days){let n=0;for(let x of days){let s=status(x,tasks(x).find(t=>t.id===v.id));if(s==='bad')break;if(s==='good')n++}return n}
+function update(){save();draw()}
+function go(x,t=0){day=x;tab=t;draw();scrollTo(0,0)}
+function step(n){if(tab===1){let d=date(day);d.setDate(1);d.setMonth(d.getMonth()+n);go(format(d),1)}else go(add(day,n*7),tab)}
+function arrows(title){return `<div class=flex><button onclick="step(-1)" aria-label="Previous">‹</button><b>${title}</b><button onclick="step(1)" aria-label="Next">›</button></div>`}
+function draw(){
+document.body.classList.toggle('dark',db.dark);$('theme').textContent=db.dark?'Light mode':'Dark mode'
+$('nav').innerHTML=tabs.map((t,i)=>`<button class="${i===tab?'active':''}" onclick="go(${i===0?'today()':'day'},${i})">${t}</button>`).join('')
+let a=tasks(day),week=range(monday(day),7),end=day>today()?today():day,h=dates(end).reverse(),study=a.filter(t=>t.study),closed=db.days[day]?.closed
+let html=''
+if(!tab){
+html=`<section class="hero flex"><svg viewBox="0 0 550 180"><circle cx="340" cy="95" r="75" fill="#c5ffe4" opacity=".14"/><circle cx="340" cy="95" r="57" fill="#bdffdd" opacity=".2"/><path d="M0 180Q110 175 240 101T550 130V180" fill="#3abd96"/><path d="M0 180Q210 150 300 120T550 45V180" fill="#259d83"/><path d="M0 180Q170 100 310 151T550 84V180" fill="#096954"/></svg><div><small>${pretty(day,{weekday:'long',day:'numeric',month:'long'})}</small><h1>${day===today()?'Today':day===add(today(),1)?'Tomorrow':pretty(day)}’s plan</h1><p>${count(a)} done · ${a.length-count(a)} ${closed||day<today()?'missed':'left'}</p></div><div class=ring style="--pct:${a.length?score(a):'0%'}"><b>${score(a)}</b></div></section>`+arrows(pretty(week[0])+' – '+pretty(week[6]))+`<div class=days>${week.map(x=>dayCell(x,true)).join('')}</div><div class=grid><div><div class=flex><h2>Checklist</h2><button class=prime onclick="edit()">＋ Add task</button></div><br>`
+let prev=dates(add(day,-1)).pop()
+if(!a.length)html+='<section><h2>Plan your day</h2><p>Add a task or load your personal routine in Settings.</p><button onclick="go(day,4)">Import routine</button></section>'
+for(let [i,g] of groups.entries()){
+let b=a.filter(t=>t.g===i).sort((x,y)=>(x.time||'99').localeCompare(y.time||'99')||x.order-y.order)
+if(!b.length)continue
+html+=`<section><div class=flex><h2>${g}</h2><small>${ratio(b)}</small></div>`+b.map(v=>{
+let n=streak(v,h),s=status(day,v)
+return `<div class=row><label><input type=checkbox ${v.done?'checked':''} ${day>today()?'disabled':''} onchange="toggle('${v.id}')"><span><span class="${v.done?'done':''}">${esc(v.t)}</span><small>${[v.time,v.study?'Study':'',db.rules.some(r=>r.id===v.id&&active(r,day))?'Daily':''].filter(Boolean).join(' · ')}</small></span></label><span class="pill ${s}">${s==='bad'?'× Missed':s==='future'?'Planned':(s==='good'?'✓ ':'○ ')+(n?n+' day'+(n===1?'':'s'):'Pending')}</span><button class=flat aria-label="Edit ${esc(v.t).replaceAll('"','&quot;')}" onclick="edit('${v.id}')">•••</button></div>`}).join('')+'</section>'}
+if(prev&&tasks(prev).some(v=>!a.some(t=>t.id===v.id)))html+=`<button onclick="copyDay('${prev}')">Copy missing tasks from ${pretty(prev)}</button>`
+html+=`</div><aside><section><h2>Study progress</h2>${study.length?ratio(study)+' completed<progress value="'+count(study)+'" max="'+study.length+'"></progress>':'Mark a task as study to track it here.'}</section><section><h2>Daily reflection</h2><p>What did you learn? What got in the way? What will you change?</p><textarea rows=5 aria-label="Daily reflection" oninput="record(day).note=this.value;save()">${esc(db.days[day]?.note||'')}</textarea><div class="flex wrap">${day===today()&&a.length?`<button class=prime onclick="finish()">${closed?'Reopen day':'Finish my day'}</button>`:''}<button onclick="go(add(day,1))">Plan next day →</button></div></section><section><h2>Weekly check-in</h2><p>See your streaks and missed tasks by date.</p><button class=purple onclick="go(day,2)">View week →</button></section></aside></div>`
+}else if(tab===1){
+let f=day.slice(0,8)+'01'
+html='<section>'+arrows(pretty(day,{month:'long',year:'numeric'}))+'<div class=days>'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(t=>'<small>'+t+'</small>').join('')+range(monday(f),42).map(x=>x.slice(0,7)===day.slice(0,7)?dayCell(x,false):'<div></div>').join('')+'</div><p>Green means all done. Coral means a missed task. Amber means still open. Tap a day to see its list.</p></section>'
+}else if(tab===2){
+let rows=new Map(),miss=[],wins=[],m=week.map(x=>tasks(x))
+m.forEach((a,i)=>a.forEach(v=>{rows.set(v.id,v);if(status(week[i],v)==='bad')miss.push([week[i],v])}))
+html='<section>'+arrows(pretty(week[0])+' – '+pretty(week[6]))+'<div class=matrix><b>Task</b>'+week.map(x=>'<small>'+pretty(x,{weekday:'short'})+'<br>'+date(x).getDate()+'</small>').join('')
+for(let v of rows.values()){
+let states=m.map((a,i)=>status(week[i],a.find(t=>t.id===v.id)))
+if(states.every(s=>s==='good'))wins.push(v.t)
+html+='<b>'+esc(v.t)+'</b>'+states.map((s,i)=>`<button class="${s}" aria-label="${pretty(week[i])} ${({good:'done',bad:'missed',wait:'pending',empty:'unscheduled',future:'planned'})[s]}" onclick="go('${week[i]}')">${({good:'✓',bad:'×',wait:'○',empty:'–',future:'·'})[s]}</button>`).join('')}
+html+='</div><p>✓ Done　× Missed　○ Pending　· Planned　– Off</p>'+(wins.length?'<b class=gold>★ Perfect 7/7 · '+esc(wins.join(', '))+'</b>':'')+'</section><section><h2>Missed tasks · '+miss.length+'</h2>'+ (miss.length?miss.map(([x,v])=>`<button class="bad miss" onclick="go('${x}')">${pretty(x,{weekday:'short',day:'numeric',month:'short'})} · ${esc(v.t)}</button>`).join(''):'<p>'+(rows.size?'No misses recorded.':'No plans this week.')+'</p>')+'</section>'
+}else if(tab===3){
+let past=week.filter(x=>x<=today()),all=past.flatMap(tasks),month=dates(today()).filter(x=>x.slice(0,7)===day.slice(0,7)).flatMap(tasks),totals=new Map()
+past.forEach(x=>tasks(x).forEach(v=>{let r=totals.get(v.id)||{name:v.t,n:0};if(status(x,v)==='bad')r.n++;totals.set(v.id,r)}))
+html='<section>'+arrows(pretty(week[0])+' – '+pretty(week[6]))+'<h1>Week · '+score(all)+'</h1><p>'+ratio(all)+' tasks · '+ratio(all.filter(v=>v.study))+' study tasks through today</p><div class=bars>'+week.map(x=>{let n=x<=today()?score(tasks(x)):'–';return '<div>'+n+'<i style="height:'+(parseInt(n)||1)+'px"></i>'+pretty(x,{weekday:'short'})+'</div>'}).join('')+'</div></section><section><h2>Most missed this week</h2>'+([...totals.values()].filter(r=>r.n).sort((a,b)=>b.n-a.n).map(r=>'<p>'+esc(r.name)+' · '+r.n+'</p>').join('')||'No missed tasks recorded.')+'</section><section><h2>'+pretty(day,{month:'long',year:'numeric'})+' · '+score(month)+'</h2>'+ratio(month)+' tasks done through today</section>'
+}else html='<section><h2>Plans & backups</h2><p>Your history stays in this browser. Export before switching devices or clearing site data. Restoring a backup replaces the current history.</p><div class="flex wrap"><button class=prime onclick="$(\'file\').click()">Import routine or backup</button><button onclick="backup()">Export backup</button></div></section><section><h2>How streaks work</h2><p>Copy an existing task or repeat it to keep its streak. Planned days without that task are skipped. Unchecked tasks count as missed when you finish the day or when local midnight passes. Correct a past entry by tapping its checkbox.</p><p>Each task counts equally. Study tasks also have a separate total. Weeks start on Monday.</p><p>Offline access works after the hosted page has loaded and cached successfully.</p></section>'
+$('app').innerHTML=html
+}
+function dayCell(x,mini){let a=tasks(x),s=!a.length||x>today()?'':a.every(v=>v.done)?'good':x<today()||db.days[x]?.closed?'bad':'wait';return `<button class="${s} ${day===x?'selected':''}" onclick="go('${x}')">${mini?'<small>'+pretty(x,{weekday:'short'})+'</small>':''}${date(x).getDate()}${mini?'':'<small>'+(x>today()&&a.length?'Plan':score(a))+'</small>'}</button>`}
+function toggle(k){let v=tasks(day).find(t=>t.id===k);put(day,{...v,done:!v.done});update()}
+function finish(){let d=record(day);if(!d.closed&&!confirm('Mark remaining tasks as missed? You can still make corrections.'))return;d.closed=!d.closed;update()}
+function copyDay(x){let a=tasks(day);tasks(x).filter(v=>!a.some(t=>t.id===v.id)).forEach(v=>put(day,{...v,done:false}));update()}
+$('group').innerHTML=groups.map(t=>'<option>'+t+'</option>').join('')
+function edit(k){editing=tasks(day).find(v=>v.id===k);$('heading').textContent=k?'Edit task':'Add task';$('name').value=editing?.t||'';$('time').value=editing?.time||'';$('group').selectedIndex=editing?.g||0;$('study').checked=!!editing?.study;$('repeat').checked=db.rules.some(r=>r.id===k&&active(r,day));$('del').hidden=!k;$('hint').textContent=$('repeat').checked?'Uncheck repeat to stop after this date. Delete skips this date only.':'';$('box').showModal()}
+$('del').onclick=()=>{let d=record(day);d.skip.push(editing.id);d.a=d.a.filter(v=>v.id!==editing.id);$('box').close();update()}
+$('form').onsubmit=e=>{e.preventDefault();let t=$('name').value.trim();if(!t)return
+let v={t,id:editing?.id||id(),g:$('group').selectedIndex,time:$('time').value,study:$('study').checked,done:editing?.done||false,order:editing?.order??Date.now()}
+let r=db.rules.find(r=>r.id===v.id&&active(r,day)),to=r?.to||db.rules.filter(z=>z.id===v.id&&z.from>day).map(z=>z.from).sort()[0]
+if(r)r.to=day
+if($('repeat').checked)db.rules.push({...v,from:day,to,done:false})
+put(day,v);$('box').close();update()}
+function backup(){let a=document.createElement('a');a.download='Daymark-'+today()+'.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+const validDate=x=>typeof x==='string'&&/^20\d\d-\d\d-\d\d$/.test(x)&&format(date(x))===x
+function valid(v){return typeof v.id==='string'&&/^[a-z0-9]+$/.test(v.id)&&typeof v.t==='string'&&[0,1,2,3].includes(v.g)&&typeof v.time==='string'&&/^([0-9]{2}:[0-9]{2})?$/.test(v.time)&&typeof v.done==='boolean'&&typeof v.study==='boolean'&&Number.isFinite(v.order)}
+$('file').onchange=async e=>{try{let b=JSON.parse(await e.target.files[0].text())
+if(Array.isArray(b.routine)&&b.routine.every(valid)){
+if(!confirm('Add '+b.routine.length+' tasks to '+pretty(day)+'? Your existing tasks stay in place.'))return
+for(let v of b.routine)if(!tasks(day).some(t=>t.id===v.id))put(day,{...v,done:false})
+}else{
+if(!b.days||typeof b.days!=='object'||Array.isArray(b.days)||!Array.isArray(b.rules)||!b.rules.every(v=>valid(v)&&validDate(v.from)&&(!v.to||validDate(v.to)))||!Object.entries(b.days).every(([x,d])=>validDate(x)&&Array.isArray(d.a)&&d.a.every(valid)&&Array.isArray(d.skip)&&typeof d.note==='string'&&typeof d.closed==='boolean'))throw Error()
+if(!confirm('Replace all plans on this device with the backup?'))return
+db=b}
+update();go(day)
+}catch{alert('Choose a valid Daymark routine or backup.')}finally{e.target.value=''}}
+setInterval(()=>{if(today()!==last&&!$('box').open&&document.activeElement.tagName!=='TEXTAREA'){if(day===last)day=today();last=today();draw()}},15000)
+draw()
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{$('warn').textContent='Offline mode unavailable.'})
+</script></html>
